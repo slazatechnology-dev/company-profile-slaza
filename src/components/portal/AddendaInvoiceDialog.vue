@@ -49,6 +49,9 @@
     </p>
 
     <p class="total">Total invoice: <strong>{{ formatRupiah(total) }}</strong></p>
+    <p v-if="reimbursed > 0" class="field-hint total-note">
+      Termasuk penggantian biaya pihak ketiga {{ formatRupiah(reimbursed) }} (sesuai bukti pembelian, tanpa tambahan biaya jasa).
+    </p>
   </FormDialog>
 </template>
 
@@ -106,7 +109,7 @@ const buildRows = () => {
       seenInvoices.add(inv.id);
       const mergeable = s.mergeableInvoice(c.id, inv);
       out.push({
-        key: inv.id, addendumTitle: a.title, label: `Invoice ${inv.invoiceNumber}`, invoiceId: inv.id, amount: inv.grossAmount,
+        key: inv.id, addendumTitle: a.title, label: `Invoice ${inv.invoiceNumber}`, invoiceId: inv.id, amount: inv.grossAmount, reimbursed: inv.reimbursedAmount,
         checked: false,
         hint: 'Sudah terbit, belum dibayar. Jika dipilih, invoice ini dibatalkan dan isinya pindah ke invoice gabungan.',
         note: mergeable ? '' : inv.status === 'paid' ? 'Sudah lunas, tidak bisa digabung.' : 'Berisi termin kontrak awal, tidak bisa digabung di sini.'
@@ -127,6 +130,9 @@ watch(() => props.open, (open) => {
 
 const picked = computed(() => rows.value.filter(r => r.checked));
 const total = computed(() => picked.value.reduce((sum, r) => sum + (Number(r.amount) || 0), 0));
+// Bagian talangan; invoice lama yang digabung membawa nilai talangannya sendiri
+const reimbursed = computed(() => picked.value.reduce((sum, r) =>
+  sum + (r.invoiceId ? r.reimbursed || 0 : r.reimbursement ? Number(r.amount) || 0 : 0), 0));
 
 // Batas jumlah (min/max) sudah diperiksa browser sebelum submit
 const issue = () => {
@@ -172,5 +178,9 @@ const issue = () => {
   margin-top: 16px;
   text-align: right;
   font-size: 1rem;
+}
+
+.total-note {
+  text-align: right;
 }
 </style>
